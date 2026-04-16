@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍌 Banány z Roztok</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+    .container { max-width: 600px; margin: 0 auto; }
+    h1 { text-align: center; margin-bottom: 30px; color: #333; }
+    
+    section { 
+      background: white; 
+      padding: 20px; 
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    h2 { font-size: 18px; margin-bottom: 15px; color: #333; border-bottom: 2px solid #ffc107; padding-bottom: 10px; }
+    
+    .product, .cart-item { 
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .product:last-child, .cart-item:last-child { border-bottom: none; }
+    
+    .product-info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; font-size: 14px; }
+    .product-info span { color: #666; }
+    
+    button {
+      background: #ffc107;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      margin: 5px 5px 5px 0;
+    }
+    button:hover { background: #ffb300; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+    
+    input { 
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    
+    .total { 
+      font-size: 18px; 
+      font-weight: bold; 
+      color: #ffc107;
+      margin-top: 10px;
+      text-align: right;
+    }
+    
+    .user-info { 
+      background: #f0f0f0;
+      padding: 10px;
+      border-radius: 4px;
+      margin-top: 10px;
+      text-align: center;
+      color: #333;
+    }
+    
+    .empty { color: #999; text-align: center; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🍌 Banány z Roztok</h1>
+  
+  <!-- Produkty -->
+  <section>
+    <h2>Produkty</h2>
+    <div id="products"></div>
+  </section>
+  
+  <!-- Košík -->
+  <section>
+    <h2>Nákupní košík</h2>
+    <div id="cart"></div>
+    <button onclick="checkout()" style="width: 100%; margin-top: 10px;">Koupit</button>
+  </section>
+  
+  <!-- Uživatelský kabinet -->
+  <section>
+    <h2>Přihlášení</h2>
+    <input id="username" placeholder="Tvé jméno" maxlength="30">
+    <button onclick="login()" style="width: 100%;">Přihlásit</button>
+    <div id="userDisplay"></div>
+  </section>
+  
+  <!-- Admin -->
+  <section>
+    <h2>⚙️ Admin (změna ceny)</h2>
+    <input id="newPrice" type="number" placeholder="Nová cena (Kč)" min="1" max="999">
+    <button onclick="changePrice()" style="width: 100%;">Změnit cenu</button>
+  </section>
+</div>
+
+<script>
+let user = null;
+let products = [
+  { id: 1, name: "Banány žluté", price: 45, country: "Ekvádor", quantity: 50 },
+  { id: 2, name: "Banány zelené", price: 35, country: "Filipíny", quantity: 30 },
+  { id: 3, name: "Banány bio", price: 60, country: "Kostarika", quantity: 20 }
+];
+let cart = [];
+
+function renderProducts() {
+  const el = document.getElementById("products");
+  el.innerHTML = "";
+  products.forEach(p => {
+    el.innerHTML += `
+      <div class="product">
+        <strong>${p.name}</strong><br>
+        <div class="product-info">
+          <span>💰 ${p.price} Kč</span>
+          <span>🌍 ${p.country}</span>
+          <span>📦 ${p.quantity} ks</span>
+        </div>
+        <button onclick="addToCart(${p.id})" ${p.quantity === 0 ? 'disabled' : ''}>
+          ${p.quantity === 0 ? 'Vyprodáno' : 'Přidat do košíku'}
+        </button>
+      </div>
+    `;
+  });
+}
+
+function renderCart() {
+  const el = document.getElementById("cart");
+  if (cart.length === 0) {
+    el.innerHTML = '<div class="empty">Košík je prázdný</div>';
+    return;
+  }
+  
+el.innerHTML = "";
+  let total = 0;
+  cart.forEach((item, idx) => {
+    el.innerHTML += `
+      <div class="cart-item">
+        ${item.name} - ${item.price} Kč
+        <button onclick="removeFromCart(${idx})" style="float: right; margin: 0;">Odebrat</button>
+      </div>
+    `;
+    total += item.price;
+  });
+  el.innerHTML += `<div class="total">Celkem: ${total} Kč</div>`;
+}
+
+function addToCart(id) {
+  const product = products.find(p => p.id === id);
+  if (product.quantity > 0) {
+    cart.push({ ...product });
+    product.quantity--;
+    renderProducts();
+    renderCart();
+  }
+}
+
+function removeFromCart(idx) {
+  const product = products.find(p => p.id === cart[idx].id);
+  product.quantity++;
+  cart.splice(idx, 1);
+  renderProducts();
+  renderCart();
+}
+
+function checkout() {
+  if (!user) {
+    alert("Prosím, přihlas se!");
+    return;
+  }
+  if (cart.length === 0) {
+    alert("Košík je prázdný!");
+    return;
+  }
+  const total = cart.reduce((sum, item) => sum + item.price, 0);
+  alert(`Děkujeme, ${user}!\n\nObjednáno za ${total} Kč.\n\nKontaktuj nás na info@bananyroztoky.cz`);
+  cart = [];
+  renderCart();
+}
+
+function login() {
+  const name = document.getElementById("username").value.trim();
+  if (!name) {
+    alert("Zadej své jméno!");
+    return;
+  }
+  user = name;
+  document.getElementById("userDisplay").innerHTML = `<div class=\"user-info\">✅ Přihlášen: <strong>${user}</strong></div>`;
+}
+
+function changePrice() {
+  const newPrice = parseInt(document.getElementById("newPrice").value);
+  if (isNaN(newPrice) || newPrice < 1) {
+    alert("Zadej platnou cenu!");
+    return;
+  }
+  products[0].price = newPrice;
+  document.getElementById("newPrice").value = "";
+  renderProducts();
+  alert("Cena banánů změněna!");
+}
+
+renderProducts();
+renderCart();
+</script>
+
+</body>
+</html>
